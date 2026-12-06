@@ -11,7 +11,7 @@ from src.model import compare_to_baseline, load_data, to_markdown, train
 
 @pytest.fixture(scope="module")
 def metrics():
-    _, m = train(n_estimators=30)   # small, so the suite stays fast in CI
+    _, m = train(n_estimators=30)  # small, so the suite stays fast in CI
     return m
 
 
@@ -36,6 +36,7 @@ def test_metrics_shape(metrics):
 
 # --------------------------------------------------------------- baseline check
 
+
 def test_small_drop_is_tolerated(metrics):
     baseline = {k: metrics[k] + 0.01 for k in ("accuracy", "f1", "roc_auc")}
     report = compare_to_baseline(metrics, baseline, tolerance=0.02)
@@ -46,7 +47,7 @@ def test_small_drop_is_tolerated(metrics):
 def test_large_drop_fails(metrics):
     """A metric below baseline by more than the tolerance fails; others are unaffected."""
     baseline = dict(metrics)
-    baseline["f1"] = min(metrics["f1"] + 0.15, 1.0)     # the only metric pushed out of range
+    baseline["f1"] = min(metrics["f1"] + 0.15, 1.0)  # the only metric pushed out of range
     report = compare_to_baseline(metrics, baseline, tolerance=0.02)
     assert report["passed"] is False
     failed = [c["metric"] for c in report["checks"] if not c["passed"]]
@@ -65,16 +66,18 @@ def test_missing_baseline_keys_are_skipped(metrics):
 
 # --------------------------------------------------------------- markdown output
 
+
 def test_markdown_without_baseline(metrics):
     table = to_markdown(metrics)
     assert table.startswith("| Metric | Value |")
-    assert table.count("\n") == 5            # header, divider, four metrics
+    assert table.count("\n") == 5  # header, divider, four metrics
 
 
 def test_markdown_with_baseline_marks_direction(metrics):
     better = to_markdown(metrics, {k: metrics[k] - 0.05 for k in metrics if isinstance(metrics[k], float)})
-    worse = to_markdown(metrics, {k: min(metrics[k] + 0.5, 1.0) for k in metrics
-                                  if isinstance(metrics[k], float)})
+    worse = to_markdown(
+        metrics, {k: min(metrics[k] + 0.5, 1.0) for k in metrics if isinstance(metrics[k], float)}
+    )
     assert "🟢" in better and "🔴" in worse
 
 
@@ -84,10 +87,15 @@ def test_markdown_handles_a_new_metric(metrics):
 
 # --------------------------------------------------------------- command line
 
+
 def test_cli_writes_metrics(tmp_path):
     out = tmp_path / "metrics.json"
-    result = subprocess.run([sys.executable, "-m", "src.model", "--n-estimators", "20",
-                             "--out", str(out)], capture_output=True, text=True, check=True)
+    result = subprocess.run(
+        [sys.executable, "-m", "src.model", "--n-estimators", "20", "--out", str(out)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     written = json.loads(out.read_text())
     assert written["n_estimators"] == 20
     assert "accuracy" in result.stdout
@@ -100,6 +108,7 @@ def test_cli_fails_on_regression(tmp_path, monkeypatch):
     baseline = tmp_path / "baseline.json"
     baseline.write_text(json.dumps({"accuracy": 1.0, "f1": 1.0, "roc_auc": 1.0}))
     monkeypatch.setattr(model, "BASELINE_PATH", baseline)
-    monkeypatch.setattr(sys, "argv", ["model", "--n-estimators", "20",
-                                      "--out", str(tmp_path / "m.json"), "--check-baseline"])
+    monkeypatch.setattr(
+        sys, "argv", ["model", "--n-estimators", "20", "--out", str(tmp_path / "m.json"), "--check-baseline"]
+    )
     assert model.main() == 1

@@ -28,17 +28,18 @@ def load_data():
 def train(n_estimators=200, max_depth=None, random_state=RANDOM_STATE):
     X, y = load_data()
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=random_state, stratify=y)
-    model = RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth,
-                                   random_state=random_state).fit(X_train, y_train)
+        X, y, test_size=0.2, random_state=random_state, stratify=y
+    )
+    model = RandomForestClassifier(
+        n_estimators=n_estimators, max_depth=max_depth, random_state=random_state
+    ).fit(X_train, y_train)
     probabilities = model.predict_proba(X_test)[:, 1]
     predictions = model.predict(X_test)
     return model, {
         "accuracy": round(float(accuracy_score(y_test, predictions)), 4),
         "f1": round(float(f1_score(y_test, predictions)), 4),
         "roc_auc": round(float(roc_auc_score(y_test, probabilities)), 4),
-        "cv_f1": round(float(cross_val_score(model, X_train, y_train, cv=5,
-                                             scoring="f1").mean()), 4),
+        "cv_f1": round(float(cross_val_score(model, X_train, y_train, cv=5, scoring="f1").mean()), 4),
         "n_estimators": n_estimators,
         "max_depth": max_depth,
         "test_rows": int(len(y_test)),
@@ -58,17 +59,19 @@ def compare_to_baseline(metrics, baseline, tolerance=0.02):
             continue
         delta = round(metrics[key] - baseline[key], 4)
         ok = delta >= -tolerance
-        report["checks"].append({"metric": key, "baseline": baseline[key],
-                                 "current": metrics[key], "delta": delta, "passed": ok})
+        report["checks"].append(
+            {"metric": key, "baseline": baseline[key], "current": metrics[key], "delta": delta, "passed": ok}
+        )
         report["passed"] &= ok
     return report
 
 
 def to_markdown(metrics, baseline=None):
     """Render metrics as a Markdown table for a pull-request comment or job summary."""
-    lines = ["| Metric | Value |" if baseline is None
-             else "| Metric | Baseline | This build | Change |",
-             "| --- | ---: |" if baseline is None else "| --- | ---: | ---: | ---: |"]
+    lines = [
+        "| Metric | Value |" if baseline is None else "| Metric | Baseline | This build | Change |",
+        "| --- | ---: |" if baseline is None else "| --- | ---: | ---: | ---: |",
+    ]
     for key in ("accuracy", "f1", "roc_auc", "cv_f1"):
         if baseline is None:
             lines.append(f"| {key} | {metrics[key]:.4f} |")
@@ -88,8 +91,9 @@ def main():
     parser.add_argument("--n-estimators", type=int, default=200)
     parser.add_argument("--max-depth", type=int, default=None)
     parser.add_argument("--out", type=Path, default=METRICS_PATH)
-    parser.add_argument("--check-baseline", action="store_true",
-                        help="exit non-zero if metrics fall below baseline.json")
+    parser.add_argument(
+        "--check-baseline", action="store_true", help="exit non-zero if metrics fall below baseline.json"
+    )
     parser.add_argument("--save-baseline", action="store_true")
     args = parser.parse_args()
 
@@ -110,8 +114,10 @@ def main():
         print(to_markdown(metrics, baseline))
         if not report["passed"]:
             failed = [c["metric"] for c in report["checks"] if not c["passed"]]
-            print(f"\nREGRESSION: {', '.join(failed)} dropped more than "
-                  f"{report['tolerance']:.0%} below baseline.")
+            print(
+                f"\nREGRESSION: {', '.join(failed)} dropped more than "
+                f"{report['tolerance']:.0%} below baseline."
+            )
             return 1
         print("\nNo regression against baseline.")
     return 0
