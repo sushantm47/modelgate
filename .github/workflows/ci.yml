@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      n_estimators:
+        description: Trees in the forest
+        type: number
+        default: 200
+
+# A second push to the same branch cancels the first: no point finishing a run
+# whose code is already stale.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-project
+      - name: flake8
+        run: flake8 src tests --max-line-length=110
+      - name: Check formatting with black
+        run: black --check --line-length=110 src tests
+      - name: Check import order
+        run: isort --check-only --profile=black --line-length=110 src tests
+
+  # One job definition, six runs: three Python versions on Linux plus the newest on
+  # macOS and Windows. The reusable workflow above holds the actual steps.
+  test:
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+        runner: [ubuntu-latest]
+        include:
+          - python-version: "3.12"
+            runner: macos-latest
+          - python-version: "3.12"
+            runner: windows-latest
+    uses: ./.github/workflows/reusable-tests.yml
+    with:
+      python-version: ${{ matrix.python-version }}
+      runner: ${{ matrix.runner }}
+      coverage-floor: 80
+
+  train:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-project
+        with:
+          install-dev: "false"
+
+      - name: Train and evaluate
+        run: |
+          python -m src.model \
+            --n-estimators ${{ inputs.n_estimators || 200 }} \
+            --check-baseline
+
+      - name: Write the job summary
+        if: always()
+        run: |
+          {
+            echo "## Model metrics"
+            python -c "
+          import json, pathlib, sys
+          sys.path.insert(0, '.')
+          from src.model import to_markdown
+          m = json.loads(pathlib.Path('metrics.json').read_text())
+          b = pathlib.Path('baseline.json')
+          print(to_markdown(m, json.loads(b.read_text()) if b.exists() else None))
+          "
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-${{ github.sha }}
+          path: metrics.json
+          retention-days: 30
+
+  # Runs only when every earlier job succeeded; this is the single check to require
+  # in branch protection, instead of listing all six matrix jobs.
+  ci-passed:
+    needs: [lint, test, train]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify every job succeeded
+        run: |
+          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then
+            echo "One or more jobs failed."
+            exit 1
+          fi
+          echo "All jobs passed."

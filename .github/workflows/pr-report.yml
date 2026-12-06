@@ -1,0 +1,55 @@
+# Posts the model metrics as a comment on the pull request, editing its own previous
+# comment instead of adding a new one on every push.
+name: PR model report
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-report-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-project
+        with:
+          install-dev: "false"
+
+      - name: Train on this branch
+        run: python -m src.model --out metrics.json
+
+      - name: Build the comment
+        id: body
+        run: |
+          {
+            echo "body<<MARKDOWN"
+            echo "### Model metrics for this pull request"
+            echo ""
+            python -c "
+          import json, pathlib, sys
+          sys.path.insert(0, '.')
+          from src.model import to_markdown
+          m = json.loads(pathlib.Path('metrics.json').read_text())
+          b = pathlib.Path('baseline.json')
+          print(to_markdown(m, json.loads(b.read_text()) if b.exists() else None))
+          "
+            echo ""
+            echo "_Commit ${GITHUB_SHA::7}. A change beyond 2% against the baseline fails CI._"
+            echo "MARKDOWN"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Comment on the pull request
+        uses: peter-evans/create-or-update-comment@v4
+        continue-on-error: true
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          body: ${{ steps.body.outputs.body }}
+          edit-mode: replace

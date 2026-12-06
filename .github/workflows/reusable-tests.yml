@@ -1,0 +1,61 @@
+# A reusable workflow. Other workflows call it with `uses:` instead of copying the
+# job, so the test definition exists in exactly one place.
+name: Reusable test suite
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        type: string
+        required: false
+        default: "3.12"
+      runner:
+        type: string
+        required: false
+        default: ubuntu-latest
+      coverage-floor:
+        type: number
+        required: false
+        default: 80
+    outputs:
+      coverage:
+        description: Line coverage percentage
+        value: ${{ jobs.test.outputs.coverage }}
+
+jobs:
+  test:
+    runs-on: ${{ inputs.runner }}
+    outputs:
+      coverage: ${{ steps.cov.outputs.percent }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-project
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Run tests with coverage
+        run: |
+          pytest --cov=src --cov-report=term-missing --cov-report=xml \
+                 --cov-fail-under=${{ inputs.coverage-floor }} \
+                 --junitxml=pytest-report.xml
+
+      - name: Extract coverage percentage
+        id: cov
+        if: always()
+        run: |
+          percent=$(python -c "import xml.etree.ElementTree as ET; \
+            print(round(float(ET.parse('coverage.xml').getroot().get('line-rate'))*100, 1))")
+          echo "percent=$percent" >> "$GITHUB_OUTPUT"
+          echo "### Coverage: ${percent}% on Python ${{ inputs.python-version }}" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report-${{ inputs.runner }}-py${{ inputs.python-version }}
+          path: |
+            pytest-report.xml
+            coverage.xml
+          retention-days: 7

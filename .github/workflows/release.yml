@@ -1,0 +1,50 @@
+# Tagging v* runs the tests, then publishes a release with the trained metrics attached.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    uses: ./.github/workflows/reusable-tests.yml
+    with:
+      coverage-floor: 80
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-project
+        with:
+          install-dev: "false"
+
+      - name: Train the model being released
+        run: python -m src.model --out metrics.json
+
+      - name: Assemble release notes
+        run: |
+          {
+            echo "## ${GITHUB_REF_NAME}"
+            echo ""
+            echo "Coverage on this build: ${{ needs.test.outputs.coverage }}%"
+            echo ""
+            python -c "
+          import json, pathlib, sys
+          sys.path.insert(0, '.')
+          from src.model import to_markdown
+          print(to_markdown(json.loads(pathlib.Path('metrics.json').read_text())))
+          "
+          } > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: RELEASE_NOTES.md
+          files: metrics.json
+          generate_release_notes: true

@@ -1,0 +1,45 @@
+# A composite action: the same five steps were repeated in every workflow, so they
+# live here once and each workflow calls them with `uses:`.
+name: Set up project
+description: Check out, install Python with a warm pip cache, and install dependencies.
+
+inputs:
+  python-version:
+    description: Python version to install
+    required: false
+    default: "3.12"
+  install-dev:
+    description: Also install the dev extras (linters, pytest)
+    required: false
+    default: "true"
+
+outputs:
+  python-path:
+    description: Path to the installed interpreter
+    value: ${{ steps.setup.outputs.python-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python ${{ inputs.python-version }}
+      id: setup
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+        cache-dependency-path: requirements*.txt
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        if [ "${{ inputs.install-dev }}" = "true" ]; then
+          pip install -r requirements-dev.txt
+        fi
+
+    - name: Report environment
+      shell: bash
+      run: |
+        echo "Python: $(python --version)"
+        echo "Platform: ${{ runner.os }}"

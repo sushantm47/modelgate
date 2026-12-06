@@ -1,0 +1,9 @@
+{
+  "accuracy": 0.9561,
+  "f1": 0.9655,
+  "roc_auc": 0.9931,
+  "cv_f1": 0.9684,
+  "n_estimators": 200,
+  "max_depth": null,
+  "test_rows": 114
+}
