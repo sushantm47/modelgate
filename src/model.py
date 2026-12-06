@@ -89,7 +89,7 @@ def to_markdown(metrics, baseline=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--n-estimators", type=int, default=200)
-    parser.add_argument("--max-depth", type=int, default=1)
+    parser.add_argument("--max-depth", type=int, default=None)
     parser.add_argument("--out", type=Path, default=METRICS_PATH)
     parser.add_argument(
         "--check-baseline", action="store_true", help="exit non-zero if metrics fall below baseline.json"
