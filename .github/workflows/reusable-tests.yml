@@ -28,7 +28,7 @@ jobs:
     outputs:
       coverage: ${{ steps.cov.outputs.percent }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-project
         with:
