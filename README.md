@@ -107,13 +107,13 @@ python -m src.model --check-baseline
 
 ## Seeing the pipeline work
 
-1. **Push to main.** Watch `lint` → 5 parallel `test` jobs → `train` → `ci-passed` in the
+1. **Push to main.** Watch `lint` -> 5 parallel `test` jobs -> `train` -> `ci-passed` in the
    Actions tab. Open any run to see the coverage and metrics summaries.
 2. **Open a pull request.** A comment appears with the metrics table, and updates in place
    when you push again.
 3. **Break the baseline.** Edit `baseline.json` so `f1` is `0.999`, push, and watch `train`
    fail with a readable reason. Revert afterwards.
-4. **Trigger manually.** Actions → CI → Run workflow, and set `n_estimators`.
+4. **Trigger manually.** Actions -> CI -> Run workflow, and set `n_estimators`.
 5. **Cut a release.** `git tag v1.0.0 && git push --tags` publishes a release with the metrics.
 
 ## Layout

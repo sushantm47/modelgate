@@ -74,15 +74,15 @@ def test_markdown_without_baseline(metrics):
 
 
 def test_markdown_with_baseline_marks_direction(metrics):
-    better = to_markdown(metrics, {k: metrics[k] - 0.05 for k in metrics if isinstance(metrics[k], float)})
-    worse = to_markdown(
-        metrics, {k: min(metrics[k] + 0.5, 1.0) for k in metrics if isinstance(metrics[k], float)}
-    )
-    assert "🟢" in better and "🔴" in worse
+    floats = [k for k in metrics if isinstance(metrics[k], float)]
+    better = to_markdown(metrics, {k: metrics[k] - 0.05 for k in floats})
+    worse = to_markdown(metrics, {k: min(metrics[k] + 0.5, 1.0) for k in floats})
+    assert "up" in better
+    assert "REGRESSED" in worse
 
 
 def test_markdown_handles_a_new_metric(metrics):
-    assert "n/a" in to_markdown(metrics, {"accuracy": 0.9})
+    assert "new" in to_markdown(metrics, {"accuracy": 0.9})
 
 
 # --------------------------------------------------------------- command line

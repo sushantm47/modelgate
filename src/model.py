@@ -69,8 +69,8 @@ def compare_to_baseline(metrics, baseline, tolerance=0.02):
 def to_markdown(metrics, baseline=None):
     """Render metrics as a Markdown table for a pull-request comment or job summary."""
     lines = [
-        "| Metric | Value |" if baseline is None else "| Metric | Baseline | This build | Change |",
-        "| --- | ---: |" if baseline is None else "| --- | ---: | ---: | ---: |",
+        "| Metric | Value |" if baseline is None else "| Metric | Baseline | This build | Change | Verdict |",
+        "| --- | ---: |" if baseline is None else "| --- | ---: | ---: | ---: | --- |",
     ]
     for key in ("accuracy", "f1", "roc_auc", "cv_f1"):
         if baseline is None:
@@ -78,11 +78,11 @@ def to_markdown(metrics, baseline=None):
         else:
             base = baseline.get(key)
             if base is None:
-                lines.append(f"| {key} | n/a | {metrics[key]:.4f} | n/a |")
+                lines.append(f"| {key} | n/a | {metrics[key]:.4f} | n/a | new |")
             else:
                 delta = metrics[key] - base
-                arrow = "🟢" if delta >= 0 else ("🟡" if delta >= -0.02 else "🔴")
-                lines.append(f"| {key} | {base:.4f} | {metrics[key]:.4f} | {arrow} {delta:+.4f} |")
+                verdict = "up" if delta >= 0 else ("within tolerance" if delta >= -0.02 else "REGRESSED")
+                lines.append(f"| {key} | {base:.4f} | {metrics[key]:.4f} " f"| {delta:+.4f} | {verdict} |")
     return "\n".join(lines)
 
 
