@@ -1,17 +1,19 @@
 version: 2
 updates:
+  # Monthly and capped at one open pull request. Weekly updates on a small project
+  # produce more noise than signal, and a wall of bot pull requests gets ignored.
   - package-ecosystem: pip
     directory: "/"
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 3
+      interval: monthly
+    open-pull-requests-limit: 1
     commit-message:
       prefix: "deps"
 
-  # Actions pinned to a major version still drift; this keeps them current.
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 1
     commit-message:
       prefix: "ci"

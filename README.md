@@ -2,7 +2,7 @@
 
 **A CI/CD pipeline that fails the build when the model gets worse.**
 
-[![CI](https://github.com/sushantm47/modelgate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sushantm47/modelgate/actions/workflows/ci.yml)
+[![CI](https://github.com/sushantm47/modelgate-ci/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sushantm47/modelgate-ci/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%20|%203.11%20|%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -49,6 +49,7 @@ push a v* tag ──────── run tests, publish a release with the met
 | Technique | Where | Why it is there |
 | --- | --- | --- |
 | **Composite action** | `.github/actions/setup-project` | Checkout, Python, cache and install were repeated in four workflows. Now they exist once |
+| **Cross-platform shells** | `defaults: run: shell: bash` | Windows runners default to PowerShell, which cannot parse bash line continuations. One line makes every platform run the same script |
 | **Reusable workflow** | `reusable-tests.yml` | `ci.yml` and `release.yml` both call it with `uses:`, so the test job has one definition |
 | **Workflow outputs** | same file | The coverage number is passed back to the calling workflow and used in the release notes |
 | **Build matrix** | `ci.yml` | 3 Python versions, plus `include:` to add macOS and Windows without multiplying the whole grid |
@@ -65,7 +66,7 @@ push a v* tag ──────── run tests, publish a release with the met
 | **Release automation** | `release.yml` | A `v*` tag triggers tests then publishes a release with notes and metrics |
 | **Least-privilege tokens** | every workflow | Each declares the narrowest `permissions:` it needs |
 | **Manual trigger with inputs** | `ci.yml` | `workflow_dispatch` takes `n_estimators`, so you can try a setting without a commit |
-| **Dependabot** | `.github/dependabot.yml` | Weekly updates for pip packages and for the actions themselves |
+| **Dependabot** | `.github/dependabot.yml` | Monthly updates for pip packages and for the actions themselves, capped at one open pull request each |
 
 ## What I changed from the original lab
 
@@ -127,7 +128,7 @@ tests/test_model.py                    12 tests
 .github/workflows/pr-report.yml        metrics comment on pull requests
 .github/workflows/scheduled-check.yml  weekly retrain, opens an issue on regression
 .github/workflows/release.yml          tag triggers tests then a published release
-.github/dependabot.yml                 weekly pip and actions updates
+.github/dependabot.yml                 monthly pip and actions updates
 baseline.json                          metrics the model is expected to reach
 ```
 

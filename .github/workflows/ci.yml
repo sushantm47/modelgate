@@ -24,6 +24,9 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-project
@@ -57,6 +60,9 @@ jobs:
   train:
     needs: test
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-project
@@ -97,6 +103,9 @@ jobs:
     needs: [lint, test, train]
     if: always()
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Verify every job succeeded
         run: |

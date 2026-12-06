@@ -25,6 +25,11 @@ on:
 jobs:
   test:
     runs-on: ${{ inputs.runner }}
+    # Windows runners default to PowerShell, which cannot parse the bash line
+    # continuations and $(...) below. One line makes every platform behave alike.
+    defaults:
+      run:
+        shell: bash
     outputs:
       coverage: ${{ steps.cov.outputs.percent }}
     steps:
