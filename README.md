@@ -2,7 +2,7 @@
 
 **A CI/CD pipeline that fails the build when the model gets worse.**
 
-[![CI](https://github.com/sushantm47/modelgate-ci/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sushantm47/modelgate-ci/actions/workflows/ci.yml)
+[![CI](https://github.com/sushantm47/modelgate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sushantm47/modelgate/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%20|%203.11%20|%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
